@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
+import {openCMSFileSelectorModal} from '@liferay/frontend-js-item-selector-web';
 import {openSelectionModal} from 'frontend-js-components-web';
 
 import {config} from '../app/config/index';
@@ -31,6 +32,35 @@ export function openImageSelector(
 	callback: (image: SelectedImage) => void,
 	destroyedCallback?: () => void
 ) {
+	if (Liferay.FeatureFlags['LPD-95652']) {
+		openCMSFileSelectorModal({
+			folderMemoryKey: 'pageEditorImageSelector',
+			groupId: Liferay.ThemeDisplay.getScopeGroupId(),
+			onSelect: ([file]) => {
+				if (!file) {
+					return;
+				}
+
+				if (file.source === 'url') {
+					callback({
+						title: '',
+						url: file.embedded.file?.link?.href ?? '',
+					});
+				}
+				else {
+					callback({
+						classPK: String(file.embedded.id),
+						fileEntryId: String(file.embedded.file?.id ?? ''),
+						title: file.embedded.title,
+						url: file.embedded.file?.link?.href ?? '',
+					});
+				}
+			},
+		});
+
+		return;
+	}
+
 	openSelectionModal<SelectedItem>({
 		onClose: destroyedCallback,
 		onSelect: (selectedItem) => {
